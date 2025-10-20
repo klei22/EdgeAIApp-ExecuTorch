@@ -105,8 +105,11 @@ EdgeAI is an Android application that demonstrates **real Llama3.2-1B inference*
 
 2. **Setup ExecuTorch + QNN**
    ```bash
-   # Run setup script
+   # Windows (PowerShell)
    .\scripts\setup_real_executorch.ps1
+
+   # macOS/Linux (Bash)
+   ./scripts/setup_real_executorch.sh
    ```
 
 3. **Build and install**
@@ -117,7 +120,11 @@ EdgeAI is an Android application that demonstrates **real Llama3.2-1B inference*
 
 4. **Copy model files to device**
    ```bash
+   # Windows (PowerShell)
    .\scripts\copy_model_to_device.ps1
+
+   # macOS/Linux (Bash)
+   ./copy_model_to_device.sh
    ```
 
 ### **Usage**
