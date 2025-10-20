@@ -120,6 +120,86 @@ EdgeAI is an Android application that demonstrates **real Llama3.2-1B inference*
    .\scripts\copy_model_to_device.ps1
    ```
 
+## 🧪 Python Training & Benchmarking Toolkit
+
+This repository now includes a modular Python pipeline inspired by [NanoGPT](https://github.com/karpathy/nanoGPT) for rapid iteration on language-model experiments before deploying to ExecuTorch.
+
+### Installation
+
+```bash
+python -m venv .venv
+source .venv/bin/activate  # or .venv\\Scripts\\activate on Windows
+pip install torch matplotlib
+```
+
+### Modular Model Configuration
+
+The package `python/edgeai_pipeline` exposes a `BlockFactory` so you can swap transformer blocks or register your own. Model hyperparameters such as depth, heads, embedding size, dropout, and bias are all configured through JSON overrides. Example (`config/train_small.json`):
+
+```json
+{
+  "model": {"n_layer": 4, "n_head": 4, "n_embd": 256, "dropout": 0.1},
+  "training": {"batch_size": 32, "block_size": 128, "max_iters": 500, "eval_interval": 50},
+  "optimizer": {"learning_rate": 3e-4, "weight_decay": 0.1}
+}
+```
+
+Run a single training job with AdamW:
+
+```bash
+python run_pipeline.py train --data data/shakespeare.txt --config config/train_small.json
+```
+
+### Grid Search on Validation Loss
+
+Define a search space (`config/grid.json`):
+
+```json
+{
+  "parameters": {
+    "optimizer.learning_rate": [3e-4, 6e-4],
+    "training.batch_size": [32, 64],
+    "training.max_iters": [200]
+  },
+  "max_trials": 4
+}
+```
+
+Then launch the sweep:
+
+```bash
+python run_pipeline.py grid-search --data data/shakespeare.txt --config config/train_small.json --grid config/grid.json
+```
+
+Prefix hyperparameter keys with `training.` or `optimizer.` to target the corresponding configuration sections. The runner tracks the best validation loss and preserves checkpoints for improved configurations.
+
+### On-Device Benchmarking & Reporting
+
+Benchmark inference (latency, throughput, memory, optional power/energy if provided by a custom profiler) and export both CSV + visualization:
+
+```bash
+python run_pipeline.py benchmark \
+  --checkpoint checkpoints/model_00200.pt \
+  --tokenizer app/src/main/assets/models/tokenizer.json \
+  --config config/benchmark.json
+```
+
+Example `config/benchmark.json`:
+
+```json
+{
+  "prompts": ["Hello", "Once upon a time"],
+  "warmup_runs": 5,
+  "measure_runs": 20,
+  "device": "cuda",
+  "profiler": "my_package.profilers:QNNProfiler",
+  "model_overrides": {"block_size": 256, "n_layer": 6, "n_head": 6, "n_embd": 384}
+}
+```
+
+Results are stored under `reports/` as both a CSV summary and a latency/throughput chart.
+If you provide a custom profiler path, it must point to a class inheriting from `DeviceProfiler` and can record power, memory bandwidth, or energy readings gathered from on-device tooling.
+
 ### **Usage**
 
 1. Launch the app on your device
